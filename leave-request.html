@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>请假申请</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ===== 请假条卡片 ===== */
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 40px 36px 32px;
+    width: 460px;
+    max-width: 92vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    position: relative;
+    z-index: 10;
+    animation: cardIn .6s ease-out;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(40px) scale(.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .card h1 {
+    text-align: center;
+    font-size: 26px;
+    color: #333;
+    margin-bottom: 28px;
+    letter-spacing: 4px;
+  }
+  .card h1::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 3px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    margin: 10px auto 0;
+    border-radius: 2px;
+  }
+
+  /* ===== 表单区域 ===== */
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 6px;
+  }
+  .field input, .field textarea {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid #ddd;
+    padding: 8px 4px;
+    font-size: 15px;
+    color: #333;
+    outline: none;
+    transition: border-color .2s;
+    font-family: inherit;
+    background: transparent;
+  }
+  .field input:focus, .field textarea:focus {
+    border-color: #667eea;
+  }
+  .field textarea { resize: vertical; min-height: 48px; }
+
+  /* ===== 按钮区 ===== */
+  .actions {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 30px;
+    position: relative;
+    min-height: 52px;
+  }
+
+  .btn {
+    padding: 12px 36px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    position: relative;
+    z-index: 20;
+  }
+  .btn:active { transform: scale(.96); }
+
+  .btn-agree {
+    background: linear-gradient(135deg, #43e97b, #38f9d7);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(67,233,123,.4);
+  }
+  .btn-agree:hover {
+    box-shadow: 0 6px 24px rgba(67,233,123,.55);
+  }
+
+  .btn-refuse {
+    background: linear-gradient(135deg, #f5576c, #f093fb);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(245,87,108,.4);
+    position: relative;   /* 会被 JS 覆盖为 fixed */
+    transition: none;      /* 移动时不要过渡动画，显得更突然 */
+  }
+
+  /* ===== 倒计时 ===== */
+  .countdown {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 14px;
+    color: #aaa;
+  }
+  .countdown span {
+    font-weight: 700;
+    color: #f5576c;
+    font-size: 18px;
+  }
+
+  /* ===== 调皮提示 ===== */
+  .taunt {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.82);
+    color: #fff;
+    padding: 16px 32px;
+    border-radius: 12px;
+    font-size: 18px;
+    z-index: 999;
+    pointer-events: none;
+    animation: tauntFade 1.6s forwards;
+    text-align: center;
+    max-width: 80vw;
+  }
+  @keyframes tauntFade {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(.8); }
+    15%  { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+    25%  { transform: translate(-50%, -50%) scale(1); }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -40%); }
+  }
+
+  /* ===== 同意后的感谢页 ===== */
+  .thanks {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    z-index: 1000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    animation: thanksIn .5s ease-out;
+  }
+  .thanks.show { display: flex; }
+  @keyframes thanksIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .thanks .emoji {
+    font-size: 80px;
+    animation: bounce 1s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-20px); }
+  }
+  .thanks h2 {
+    font-size: 32px;
+    margin-top: 20px;
+    text-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  .thanks p {
+    font-size: 18px;
+    margin-top: 12px;
+    opacity: .9;
+  }
+
+  /* ===== 纸屑 ===== */
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    z-index: 1001;
+    pointer-events: none;
+    animation: confettiFall 2.5s forwards;
+  }
+  @keyframes confettiFall {
+    0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== 请假条卡片 ====== -->
+<div class="card" id="card">
+  <h1>请 假 申 请</h1>
+
+  <!-- ★★★ 以下内容请根据需要修改 ★★★ -->
+  <div class="field">
+    <label>请假人</label>
+    <input type="text" placeholder="请输入姓名" value="于以可">
+  </div>
+  <div class="field">
+    <label>请假时间</label>
+    <input type="text" id="leaveTime" placeholder="例如：2026年5月30日" value="">
+  </div>
+  <div class="field">
+    <label>请假原因</label>
+    <textarea placeholder="请输入请假原因…" id="leaveReason">去火星看世界</textarea>
+  </div>
+  <!-- ★★★ 修改区域结束 ★★★ -->
+
+  <div class="countdown">
+    距离老师同意请假还有 <span id="timer">60</span> 秒
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-agree" id="agreeBtn" onclick="handleAgree()">同意请假</button>
+    <button class="btn btn-refuse" id="refuseBtn">不同意</button>
+  </div>
+</div>
+
+<!-- ====== 感谢页 ====== -->
+<div class="thanks" id="thanks">
+  <div class="emoji">&#128522;</div>
+  <h2>感谢老师的批准！</h2>
+  <p>老师您真是太好了 ~</p>
+</div>
+
+<script>
+// ============================================================
+//  调皮提示语 —— 可自由增删改
+// ============================================================
+const taunts = [
+  '老师，您点不到我的~',
+  '不要挣扎了，乖乖同意吧！',
+  '按钮：你追我，如果你追到我~',
+  '老师的鼠标是不是该换啦？',
+  '要不...还是同意了吧？',
+  '不行哦，再试试？嘻嘻~',
+  '看来老师今天运动量要达标了！',
+  '别费劲了，这个按钮装了GPS！',
+  '温馨提示：绿色按钮很好点哦~',
+  '老师的手速好像跟不上呢~',
+  '命运早已注定，同意吧！',
+  '不同意按钮：嘿嘿，我又跑了！',
+];
+
+// ============================================================
+//  请假原因库 —— 每次打开随机选取一条
+// ============================================================
+const leaveReasons = [
+  '去火星看世界',
+  '家里猫要过生日，必须到场',
+  '被子封印了我，无法起床',
+  '今天不宜上班，黄历写的',
+  '要去拯救世界，请假一天',
+  '昨晚梦到今天请假会发财',
+  '我家的Wi-Fi需要我全天陪伴',
+  '要去参加外星人交流大会',
+  '肚子疼（其实是想吃火锅）',
+  '今天天气太好了，不忍心浪费',
+  '我的植物需要浇水，走不开',
+  '要去追星，机不可失',
+  '牙疼（其实是想去看牙医帅哥）',
+  '心情不好，需要在家治愈一天',
+  '身体不舒服，想休息一天',
+  '家里有事需要处理',
+  '需要陪伴家人',
+  '个人事务需要处理',
+  '精神状态不佳，需要调整',
+  '感冒发烧，需要在家休养',
+  '眼睛不舒服，想去医院检查',
+  '腰酸背痛，需要休息恢复',
+  '失眠严重，需要补觉一天',
+  '要去参加好朋友的婚礼',
+  '驾照考试，必须到场',
+  '搬家中，无法脱身',
+  '老家有急事需要回去一趟',
+  '宠物生病了，要带去看医生',
+  '过敏严重，需要去医院',
+  '去月球出差一天',
+];
+// 每 2 秒随机切换一条请假原因
+const leaveReasonEl = document.getElementById('leaveReason');
+function randomReason() {
+  return leaveReasons[Math.floor(Math.random() * leaveReasons.length)];
+}
+leaveReasonEl.value = randomReason();
+setInterval(() => {
+  leaveReasonEl.value = randomReason();
+}, 2000);
+
+// 自动填充当前时间
+(function() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const str = now.getFullYear() + '年' + pad(now.getMonth()+1) + '月' + pad(now.getDate()) + '日 ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  document.getElementById('leaveTime').value = str;
+})();
+
+let refuseCount  = 0;   // 尝试点击"不同意"的次数
+let timerValue   = 60;  // 倒计时秒数（可修改）
+let timerStopped = false;
+
+// ============================================================
+//  倒计时
+// ============================================================
+const timerEl = document.getElementById('timer');
+const countdown = setInterval(() => {
+  if (timerStopped) return;
+  timerValue--;
+  if (timerValue < 0) timerValue = 60;  // 循环
+  timerEl.textContent = timerValue;
+}, 1000);
+
+// ============================================================
+//  "不同意"按钮 —— 躲避逻辑
+// ============================================================
+const refuseBtn  = document.getElementById('refuseBtn');
+const agreeBtn   = document.getElementById('agreeBtn');
+
+function randomMove(btn) {
+  const bw = btn.offsetWidth;
+  const bh = btn.offsetHeight;
+  const pad = 16;
+  const x = pad + Math.random() * (window.innerWidth  - bw  - pad * 2);
+  const y = pad + Math.random() * (window.innerHeight - bh  - pad * 2);
+  btn.style.position = 'fixed';
+  btn.style.left = x + 'px';
+  btn.style.top  = y + 'px';
+  btn.style.zIndex = 100;
+}
+
+function showTaunt() {
+  // 移除上一条（如果有）
+  const old = document.querySelector('.taunt');
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.className = 'taunt';
+  el.textContent = taunts[refuseCount % taunts.length];
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1800);
+}
+
+// 鼠标靠近就跑
+refuseBtn.addEventListener('mouseenter', () => {
+  randomMove(refuseBtn);
+});
+
+// 点击也算一次尝试
+refuseBtn.addEventListener('click', () => {
+  refuseCount++;
+  randomMove(refuseBtn);
+  showTaunt();
+});
+
+// 额外：鼠标接近按钮 120px 范围内就开始跑（更灵敏）
+document.addEventListener('mousemove', (e) => {
+  const rect = refuseBtn.getBoundingClientRect();
+  const cx = rect.left + rect.width  / 2;
+  const cy = rect.top  + rect.height / 2;
+  const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+  if (dist < 130) {
+    randomMove(refuseBtn);
+  }
+});
+
+// ============================================================
+//  同意按钮
+// ============================================================
+function handleAgree() {
+  timerStopped = true;
+  clearInterval(countdown);
+
+  // 纸屑效果
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.top  = '-10px';
+    c.style.background = `hsl(${Math.random()*360}, 80%, 60%)`;
+    c.style.borderRadius = Math.random() > .5 ? '50%' : '0';
+    c.style.width  = (6 + Math.random() * 8) + 'px';
+    c.style.height = (6 + Math.random() * 8) + 'px';
+    c.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+    c.style.animationDelay    = (Math.random() * .8) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+
+  document.getElementById('thanks').classList.add('show');
+
+  // 3 秒后允许关闭（也可以改成 window.close）
+  setTimeout(() => {
+    document.getElementById('thanks').querySelector('p').textContent =
+      '页面将在几秒后自动关闭...';
+    setTimeout(() => {
+      // 尝试关闭窗口（大多数浏览器会拦截，但至少给个信号）
+      window.close();
+      // 如果 window.close() 被拦截，显示手动关闭提示
+      document.getElementById('thanks').querySelector('p').textContent =
+        '请手动关闭此标签页（Ctrl+W 已解禁）';
+      // 解除快捷键限制
+      window.onkeydown = null;
+      window.onbeforeunload = null;
+    }, 2000);
+  }, 3000);
+}
+
+// ============================================================
+//  禁用各种关闭/刷新/切换方式
+// ============================================================
+
+// 禁用右键菜单
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// 禁用各类快捷键
+document.addEventListener('keydown', e => {
+  // F5 / Ctrl+R 刷新
+  if (e.key === 'F5' || (e.ctrlKey && e.key.toLowerCase() === 'r')) {
+    e.preventDefault();
+    showTaunt();
+  }
+  // ESC
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    showTaunt();
+  }
+  // Ctrl+W 关闭标签
+  if (e.ctrlKey && e.key.toLowerCase() === 'w') {
+    e.preventDefault();
+    showTaunt();
+  }
+  // Ctrl+Tab 切换标签
+  if (e.ctrlKey && e.key === 'Tab') {
+    e.preventDefault();
+    showTaunt();
+  }
+  // Alt+F4
+  if (e.altKey && e.key === 'F4') {
+    e.preventDefault();
+    showTaunt();
+  }
+  // Alt+Tab
+  if (e.altKey && e.key === 'Tab') {
+    e.preventDefault();
+  }
+  // Ctrl+Shift+I / F12 开发者工具（可选，想调试可注释掉）
+  if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i')) {
+    e.preventDefault();
+  }
+});
+
+// 离开页面提示
+window.onbeforeunload = function (e) {
+  e.preventDefault();
+  e.returnValue = '';
+  return '';
+};
+
+// ============================================================
+//  页面加载时随机移动一次"不同意"按钮到卡片旁（更有戏剧感）
+// ============================================================
+window.addEventListener('load', () => {
+  // 让"不同意"按钮先在原位待 1 秒，然后跳走
+  setTimeout(() => {
+    randomMove(refuseBtn);
+  }, 1200);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💌 有一封重要的信</title>
+<style>
+/* ============================================================
+   全局基础样式
+   ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden}
+
+body{
+  font-family:'Microsoft YaHei','PingFang SC','Helvetica Neue',sans-serif;
+  user-select:none;-webkit-user-select:none;
+  display:flex;align-items:center;justify-content:center;
+  /* ★★★ 修改点 1：背景色，可换成你喜欢的渐变 ★★★ */
+  background:linear-gradient(135deg,#fce4ec 0%,#f8bbd0 30%,#f48fb1 60%,#ec407a 100%);
+  position:relative;
+}
+
+/* ============================================================
+   背景漂浮元素（爱心 / 戒指 / 星星）
+   ============================================================ */
+.bg-particle{
+  position:fixed;pointer-events:none;opacity:.15;z-index:0;
+  animation:floatUp linear infinite;
+}
+@keyframes floatUp{
+  0%  {transform:translateY(105vh) rotate(0deg);opacity:0}
+  10% {opacity:.15}
+  90% {opacity:.15}
+  100%{transform:translateY(-8vh) rotate(400deg);opacity:0}
+}
+
+/* ============================================================
+   主卡片
+   ============================================================ */
+.card{
+  position:relative;z-index:10;
+  background:rgba(255,255,255,.88);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-radius:28px;
+  padding:48px 36px 40px;
+  width:480px;max-width:92vw;
+  box-shadow:0 28px 80px rgba(236,64,122,.22),0 0 0 1px rgba(255,255,255,.4) inset;
+  text-align:center;
+  animation:cardPop .7s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes cardPop{
+  from{opacity:0;transform:scale(.5) rotate(-6deg)}
+  to  {opacity:1;transform:scale(1)  rotate(0)}
+}
+
+/* ---- 爱心/戒指图片 ---- */
+.card .ring-img{
+  width:120px;height:120px;
+  margin:0 auto 16px;
+  animation:heartBeat 1.3s infinite;
+  /* ★★★ 修改点 2：替换下方 url 换成你自己的图片链接 ★★★ */
+  background:url('https://em-content.zobj.net/source/animated-noto-color-emoji/340/ring-with-diamond_1f48d-fe0f.png') center/contain no-repeat;
+}
+@keyframes heartBeat{
+  0%,100%{transform:scale(1)}
+  12%    {transform:scale(1.22)}
+  24%    {transform:scale(1)}
+  36%    {transform:scale(1.12)}
+  48%    {transform:scale(1)}
+}
+
+/* ---- 标题 ---- */
+.card h1{
+  font-size:28px;color:#c2185b;
+  margin-bottom:6px;letter-spacing:2px;
+  line-height:1.4;
+}
+.card .subtitle{
+  font-size:13px;color:#b0bec5;margin-bottom:24px;
+}
+
+/* ---- 告白气泡 ---- */
+.speech{
+  background:linear-gradient(135deg,#fff0f6,#fce4ec);
+  border-radius:18px;padding:22px 26px;
+  margin-bottom:28px;
+  font-size:15px;color:#555;line-height:2;
+  border:1.5px dashed #f8bbd0;position:relative;
+}
+.speech::after{
+  content:'';position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+  border-left:10px solid transparent;border-right:10px solid transparent;
+  border-top:10px solid #fce4ec;
+}
+.speech .highlight{color:#e91e63;font-weight:700;font-size:17px}
+
+/* ============================================================
+   按钮
+   ============================================================ */
+.actions{
+  display:flex;justify-content:center;gap:28px;
+  margin-top:18px;position:relative;min-height:60px;
+}
+.btn{
+  padding:14px 44px;border:none;border-radius:50px;
+  font-size:17px;font-weight:700;cursor:pointer;
+  position:relative;z-index:20;letter-spacing:1px;
+  transition:transform .15s,box-shadow .15s,opacity .4s;
+}
+/* 同意按钮 */
+.btn-agree{
+  background:linear-gradient(135deg,#66bb6a,#43a047);
+  color:#fff;
+  box-shadow:0 6px 22px rgba(67,160,71,.35);
+}
+.btn-agree:hover{transform:scale(1.1);box-shadow:0 8px 30px rgba(67,160,71,.5)}
+.btn-agree:active{transform:scale(.96)}
+
+/* 拒绝按钮 */
+.btn-refuse{
+  background:linear-gradient(135deg,#ef5350,#c62828);
+  color:#fff;
+  box-shadow:0 4px 14px rgba(198,40,40,.3);
+  transition:font-size .3s,padding .3s; /* 缩小时有过渡 */
+  position:relative;
+}
+
+/* ============================================================
+   提示气泡
+   ============================================================ */
+.taunt{
+  position:fixed;top:45%;left:50%;
+  transform:translate(-50%,-50%);
+  background:rgba(233,30,99,.9);color:#fff;
+  padding:14px 28px;border-radius:16px;
+  font-size:17px;z-index:999;pointer-events:none;
+  animation:tauntPop 2.2s forwards;
+  text-align:center;max-width:82vw;
+  box-shadow:0 8px 30px rgba(233,30,99,.25);
+}
+@keyframes tauntPop{
+  0%  {opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-6deg)}
+  10% {opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(2deg)}
+  20% {transform:translate(-50%,-50%) scale(1) rotate(0)}
+  78% {opacity:1}
+  100%{opacity:0;transform:translate(-50%,-42%) scale(.9)}
+}
+
+/* ============================================================
+   同意后的全屏庆祝页
+   ============================================================ */
+.success{
+  display:none;position:fixed;inset:0;z-index:2000;
+  flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;text-align:center;
+  animation:fadeIn .5s;
+}
+.success.show{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.success-phase1{background:linear-gradient(135deg,#ec407a,#d81b60,#ad1457)}
+.success-phase2{background:linear-gradient(135deg,#f48fb1,#e91e63,#c2185b)}
+
+.success .big-emoji{font-size:100px;animation:emojiPop .8s cubic-bezier(.34,1.56,.64,1)}
+@keyframes emojiPop{
+  0%  {transform:scale(0) rotate(-30deg);opacity:0}
+  70% {transform:scale(1.25) rotate(5deg)}
+  100%{transform:scale(1) rotate(0);opacity:1}
+}
+.success h2{font-size:32px;margin-top:18px;text-shadow:0 3px 12px rgba(0,0,0,.12)}
+.success p{font-size:17px;margin-top:10px;opacity:.9}
+.success .hint{font-size:13px;margin-top:28px;opacity:.5}
+
+/* 纸屑 */
+.confetti{
+  position:fixed;z-index:2001;pointer-events:none;
+  animation:confettiDrop 3.5s forwards;
+}
+@keyframes confettiDrop{
+  0%  {opacity:1;transform:translateY(-20px) rotate(0)}
+  100%{opacity:0;transform:translateY(105vh) rotate(900deg)}
+}
+
+/* 底部小字 */
+.hint-text{
+  font-size:11px;color:#ce93d8;margin-top:16px;
+  animation:blink 2s infinite;
+}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:.8}}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     漂浮背景粒子
+     ============================================================ -->
+<script>
+(function(){
+  const emojis=['❤️','💕','💖','💗','🩷','🫶','✨','🌸'];
+  for(let i=0;i<25;i++){
+    const p=document.createElement('div');
+    p.className='bg-particle';
+    p.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    p.style.left=Math.random()*100+'vw';
+    p.style.fontSize=(12+Math.random()*22)+'px';
+    p.style.animationDuration=(10+Math.random()*15)+'s';
+    p.style.animationDelay=(Math.random()*12)+'s';
+    document.body.appendChild(p);
+  }
+})();
+</script>
+
+<!-- ============================================================
+     ★★★ 修改点 3：主卡片内容（姓名、告白文案）★★★
+     ============================================================ -->
+<div class="card" id="card">
+  <div class="ring-img"></div>
+  <!-- ↓↓↓ 把"小可爱"改成对方的名字 ↓↓↓ -->
+  <h1>亲爱的 小可爱，<br>嫁给我好吗？</h1>
+  <div class="subtitle">一封酝酿了 1314 天的心意</div>
+
+  <div class="speech">
+    <!-- ↓↓↓ 以下文案可自由修改 ↓↓↓ -->
+    遇见你之前，我的世界是黑白的<br>
+    遇见你之后，连 <span class="highlight">bug</span> 都变成了粉红色<br><br>
+    每次看到你，我的心里就跑起了一只小鹿<br>
+    它说：<span class="highlight">"就是她了！"</span><br><br>
+    所以……<br>
+    <span class="highlight" style="font-size:19px">你愿意做我的另一半吗？💍</span>
+    <!-- ↑↑↑ 以上文案可自由修改 ↑↑↑ -->
+  </div>
+  <!-- ★★★ 修改区域结束 ★★★ -->
+
+  <div class="actions">
+    <button class="btn btn-agree" id="agreeBtn">我愿意</button>
+    <button class="btn btn-refuse" id="refuseBtn">不愿意</button>
+  </div>
+  <div class="hint-text">（温馨提示：右边那个按钮…建议不要尝试哦~）</div>
+</div>
+
+<!-- ============================================================
+     同意后的庆祝页
+     ============================================================ -->
+<div class="success success-phase1" id="success1">
+  <div class="big-emoji">💒</div>
+  <h2>太好了！我就知道你会同意的 ❤️</h2>
+  <p>从今天起，我们就是彼此的人啦~</p>
+</div>
+
+<div class="success success-phase2" id="success2">
+  <div class="big-emoji">🥰</div>
+  <h2>余生请多指教！</h2>
+  <!-- ★★★ 修改点 4：庆祝页文案 ★★★ -->
+  <p>我会一直一直对你好的 💕</p>
+  <p class="hint">（3秒后自动退出全屏，页面限制已解除~）</p>
+</div>
+
+<!-- ============================================================
+     JavaScript 核心逻辑
+     ============================================================ -->
+<script>
+(function(){
+  // ========================================================
+  //  配置区 —— 可自由修改
+  // ========================================================
+
+  /** 调皮提示语 */
+  const taunts=[
+    '按钮：你追我，如果你追到我~',
+    '别挣扎啦，命运早已注定！',
+    '你点不到我的，嘻嘻~',
+    '看来你今天运动量要超标了！',
+    '再点我，我就…我就继续跑！略略略~',
+    '温馨提示：左边那个按钮非常好按哦~',
+    '人家写了三天三夜的代码，你好意思拒绝吗 QAQ',
+    '拒绝功能正在维护中，请稍后再试~（并没有）',
+    '系统检测到您的鼠标灵敏度有待提高~',
+    '我是不会放弃的，按钮也是！',
+    '你越拒绝，我越觉得你在害羞~',
+    '根据宇宙第 520 条法则，你今天必须同意。',
+    '温馨提示：缘分天注定，拒绝是不可能拒绝的。',
+    '该按钮已加入"点不到"豪华套餐~',
+    '想关掉页面？想多了亲~',
+  ];
+
+  /**
+   * 拒绝按钮文字递进规则
+   * reach: 累计点击次数达到该值时触发
+   * text : 新文字
+   * scale: 按钮缩放比例（越来越小）
+   */
+  const refuseLevels=[
+    {reach:3,  text:'再想想',              scale:.82},
+    {reach:5,  text:'真的不考虑一下吗？',   scale:.65},
+    {reach:8,  text:'求求你了 🥺',          scale:.45},
+    {reach:10, text:null,                   scale:0},  // text=null 表示隐藏按钮
+  ];
+
+  /** 拒绝按钮靠近就跑的距离（像素） */
+  const DANGER_RADIUS = 150;
+
+  // ========================================================
+  //  状态
+  // ========================================================
+  let refuseCount = 0;
+  let successStarted = false;
+
+  const refuseBtn = document.getElementById('refuseBtn');
+  const agreeBtn  = document.getElementById('agreeBtn');
+  const card      = document.getElementById('card');
+
+  // ========================================================
+  //  全屏
+  // ========================================================
+  function enterFS(){
+    const el = document.documentElement;
+    (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen)
+      .call(el).catch(()=>{});
+  }
+  function exitFS(){
+    (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen)
+      .call(document).catch(()=>{});
+  }
+
+  // 页面一加载就尝试全屏（部分浏览器需要用户交互，会失败，静默忽略）
+  enterFS();
+
+  // ========================================================
+  //  "拒绝"按钮 —— 永远点不到
+  // ========================================================
+  function randomMove(btn){
+    const bw=btn.offsetWidth, bh=btn.offsetHeight, pad=24;
+    const x=pad+Math.random()*(window.innerWidth -bw-pad*2);
+    const y=pad+Math.random()*(window.innerHeight-bh-pad*2);
+    btn.style.position='fixed';
+    btn.style.left=x+'px';
+    btn.style.top =y+'px';
+    btn.style.zIndex=100;
+  }
+
+  /** 根据点击次数更新按钮状态（文字 + 大小 or 隐藏） */
+  function updateRefuseBtn(){
+    for(let i=refuseLevels.length-1;i>=0;i--){
+      if(refuseCount>=refuseLevels[i].reach){
+        const rule=refuseLevels[i];
+        if(rule.text===null){
+          // 隐藏按钮
+          refuseBtn.style.opacity='0';
+          refuseBtn.style.pointerEvents='none';
+          setTimeout(()=>{refuseBtn.style.display='none'},400);
+        }else{
+          refuseBtn.textContent=rule.text;
+          const s=rule.scale;
+          refuseBtn.style.fontSize  =(17*s<10?10:17*s)+'px';
+          refuseBtn.style.padding   =(14*s<6?6:14*s)+'px '+(44*s<16?16:44*s)+'px';
+        }
+        break;
+      }
+    }
+  }
+
+  function showTaunt(){
+    const old=document.querySelector('.taunt');
+    if(old)old.remove();
+    const el=document.createElement('div');
+    el.className='taunt';
+    el.textContent=taunts[refuseCount%taunts.length];
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),2400);
+  }
+
+  // 鼠标靠近就跑
+  document.addEventListener('mousemove',function(e){
+    if(successStarted)return;
+    const r=refuseBtn.getBoundingClientRect();
+    const cx=r.left+r.width/2, cy=r.top+r.height/2;
+    if(Math.hypot(e.clientX-cx,e.clientY-cy)<DANGER_RADIUS){
+      randomMove(refuseBtn);
+    }
+  });
+
+  // 兜底：mouseenter
+  refuseBtn.addEventListener('mouseenter',function(){
+    if(!successStarted) randomMove(refuseBtn);
+  });
+
+  // 点击也算尝试
+  refuseBtn.addEventListener('click',function(){
+    if(successStarted)return;
+    refuseCount++;
+    randomMove(refuseBtn);
+    updateRefuseBtn();
+    showTaunt();
+  });
+
+  // 页面加载后先跑一次，给个下马威
+  window.addEventListener('load',function(){
+    setTimeout(()=>randomMove(refuseBtn),1800);
+  });
+
+  // ========================================================
+  //  "同意"按钮 —— 触发庆祝
+  // ========================================================
+  function launchConfetti(){
+    const colors=['#e91e63','#f48fb1','#ce93d8','#ffcc80','#81c784','#64b5f6','#ffb74d','#ef5350'];
+    for(let i=0;i<100;i++){
+      const c=document.createElement('div');
+      c.className='confetti';
+      c.style.left=Math.random()*100+'vw';
+      c.style.top='-10px';
+      const size=5+Math.random()*10;
+      c.style.width =size+'px';
+      c.style.height=size+'px';
+      c.style.background=colors[Math.floor(Math.random()*colors.length)];
+      c.style.borderRadius=Math.random()>.5?'50%':'2px';
+      c.style.animationDuration=(2+Math.random()*2.5)+'s';
+      c.style.animationDelay   =(Math.random()*1.5)+'s';
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(),6000);
+    }
+  }
+
+  agreeBtn.addEventListener('click',function(){
+    if(successStarted)return;
+    successStarted=true;
+
+    launchConfetti();
+    card.style.display='none';
+
+    // 第一阶段
+    document.getElementById('success1').classList.add('show');
+
+    // 第二阶段
+    setTimeout(function(){
+      document.getElementById('success1').classList.remove('show');
+      document.getElementById('success2').classList.add('show');
+      launchConfetti();
+
+      // 解除所有限制
+      window.onkeydown=null;
+      window.onbeforeunload=null;
+
+      // 3秒后退出全屏
+      setTimeout(function(){
+        exitFS();
+        // 尝试关闭窗口（大多数浏览器会拦截）
+        window.close();
+      },3000);
+    },3500);
+  });
+
+  // ========================================================
+  //  防退出机制
+  // ========================================================
+
+  // 禁用右键
+  document.addEventListener('contextmenu',function(e){e.preventDefault()});
+
+  // 禁用各种快捷键
+  document.addEventListener('keydown',function(e){
+    if(successStarted)return;
+
+    // F5 / Ctrl+R 刷新
+    if(e.key==='F5'||(e.ctrlKey&&e.key.toLowerCase()==='r'))
+      {e.preventDefault();showTaunt()}
+    // ESC
+    if(e.key==='Escape')
+      {e.preventDefault();showTaunt()}
+    // Ctrl+W 关闭标签
+    if(e.ctrlKey&&e.key.toLowerCase()==='w')
+      {e.preventDefault();showTaunt()}
+    // Ctrl+Tab 切换标签
+    if(e.ctrlKey&&e.key==='Tab')
+      {e.preventDefault()}
+    // Alt+F4
+    if(e.altKey&&e.key==='F4')
+      {e.preventDefault();showTaunt()}
+    // Alt+Tab
+    if(e.altKey&&e.key==='Tab')
+      {e.preventDefault()}
+    // F12 / Ctrl+Shift+I 开发者工具
+    if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='i'))
+      {e.preventDefault()}
+    // Ctrl+L 地址栏聚焦
+    if(e.ctrlKey&&e.key.toLowerCase()==='l')
+      {e.preventDefault()}
+  });
+
+  // 离开页面确认
+  window.onbeforeunload=function(e){
+    e.preventDefault();
+    e.returnValue='确定要拒绝我吗？';
+    return '确定要拒绝我吗？';
+  };
+
+})();
+</script>
+</body>
+</html>

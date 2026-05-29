@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随机点名小程序</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        .input-section label {
+            display: block;
+            margin-bottom: 10px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-stop:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn-clear {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-clear:hover {
+            background: #e0e0e0;
+        }
+
+        .result-section {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .result-label {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .result-name {
+            font-size: 3em;
+            color: #333;
+            font-weight: bold;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .result-name.rolling {
+            animation: pulse 0.1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .history-section {
+            margin-top: 20px;
+        }
+
+        .history-section h3 {
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .history-item {
+            background: #e8f4fd;
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 随机点名器</h1>
+
+        <div class="input-section">
+            <label>📝 请输入学生名单（每行一个名字）：</label>
+            <textarea id="nameList" placeholder="张三&#10;李四&#10;王五&#10;赵六&#10;...">张三
+李四
+王五
+赵六
+钱七
+孙八
+周九
+吴十</textarea>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-start" onclick="startRolling()">开始点名</button>
+            <button class="btn-stop" onclick="stopRolling()">停止</button>
+            <button class="btn-reset" onclick="resetAll()">重置</button>
+            <button class="btn-clear" onclick="clearHistory()">清除历史</button>
+        </div>
+
+        <div class="result-section">
+            <div class="result-label">🎯 被点到的同学是：</div>
+            <div class="result-name" id="resultName">准备好了吗？</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">总人数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="calledCount">0</div>
+                <div class="stat-label">已点名</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="remainCount">0</div>
+                <div class="stat-label">剩余</div>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <h3>📋 点名历史：</h3>
+            <div class="history-list" id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        let names = [];
+        let remainingNames = [];
+        let history = [];
+        let rollingInterval = null;
+        let isRolling = false;
+
+        // 初始化
+        function init() {
+            const textarea = document.getElementById('nameList');
+            names = textarea.value.split('\n').map(name => name.trim()).filter(name => name !== '');
+            remainingNames = [...names];
+            updateStats();
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            document.getElementById('totalCount').textContent = names.length;
+            document.getElementById('calledCount').textContent = history.length;
+            document.getElementById('remainCount').textContent = remainingNames.length;
+        }
+
+        // 开始滚动点名
+        function startRolling() {
+            init();
+
+            if (names.length === 0) {
+                alert('请先输入学生名单！');
+                return;
+            }
+
+            if (remainingNames.length === 0) {
+                alert('所有同学都已经被点过了！请点击"重置"重新开始。');
+                return;
+            }
+
+            if (isRolling) return;
+
+            isRolling = true;
+            const resultName = document.getElementById('resultName');
+            resultName.classList.add('rolling');
+
+            rollingInterval = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * remainingNames.length);
+                resultName.textContent = remainingNames[randomIndex];
+            }, 50);
+        }
+
+        // 停止点名
+        function stopRolling() {
+            if (!isRolling) return;
+
+            clearInterval(rollingInterval);
+            isRolling = false;
+
+            const resultName = document.getElementById('resultName');
+            resultName.classList.remove('rolling');
+
+            const selectedName = resultName.textContent;
+
+            // 从剩余名单中移除
+            const index = remainingNames.indexOf(selectedName);
+            if (index > -1) {
+                remainingNames.splice(index, 1);
+            }
+
+            // 添加到历史记录
+            if (!history.includes(selectedName)) {
+                history.push(selectedName);
+                updateHistory();
+            }
+
+            updateStats();
+
+            // 添加选中动画效果
+            resultName.style.transform = 'scale(1.2)';
+            resultName.style.color = '#667eea';
+            setTimeout(() => {
+                resultName.style.transform = 'scale(1)';
+                resultName.style.color = '#333';
+            }, 300);
+        }
+
+        // 更新历史记录显示
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = history.map((name, index) =>
+                `<span class="history-item">${index + 1}. ${name}</span>`
+            ).join('');
+        }
+
+        // 重置
+        function resetAll() {
+            clearInterval(rollingInterval);
+            isRolling = false;
+
+            const resultName = document.getElementById('resultName');
+            resultName.classList.remove('rolling');
+            resultName.textContent = '准备好了吗？';
+
+            init();
+        }
+
+        // 清除历史
+        function clearHistory() {
+            history = [];
+            updateHistory();
+            resetAll();
+        }
+
+        // 监听textarea变化
+        document.getElementById('nameList').addEventListener('input', init);
+
+        // 页面加载时初始化
+        init();
+    </script>
+</body>
+</html>
